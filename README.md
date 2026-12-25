@@ -24,7 +24,7 @@ The application provides two main interfaces:
 
 - Step 1: Clone the Repository
 `git clone https://github.com/HusseinMoussa-Dev/Academic_Certificate_System`
- 'cd Academic_Certificate_System' 
+ `cd Academic_Certificate_System`
 
 - Step 2: Create a Virtual Environment & Activate it
 'python -m venv venv'
