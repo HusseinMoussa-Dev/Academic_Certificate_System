@@ -23,7 +23,7 @@ The application provides two main interfaces:
 ## 3.  Configuration
 
 - Step 1: Clone the Repository
-git clone <YOUR_REPOSITORY_URL>
+git clone <https://github.com/HusseinMoussa-Dev/Academic_Certificate_System>
 cd Academic_Certificate_System
 
 - Step 2: Create a Virtual Environment & Activate it
