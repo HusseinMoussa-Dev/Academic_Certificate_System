@@ -1,0 +1,16 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+
+# Private keys
+keys/*private.pem
+
+# Generated testing data
+certificates/*.json
+received_packages/*.json
+encrypted_certificate.json
+
+# IDE
+.vscode/
+.idea/
