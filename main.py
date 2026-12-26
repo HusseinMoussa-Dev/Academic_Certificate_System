@@ -3,7 +3,14 @@ from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 
 from university import create_certificate, issue_certificate
-from student import process_certificate_package
+from student import (
+    process_certificate_package,
+    decrypt_certificate_for_testing
+)
+
+from cryptography_operations import verify_certificate_signature
+
+import json
 
 from cryptography.exceptions import InvalidTag
 
@@ -268,6 +275,8 @@ def show_student():
     result_frame = tk.Frame(root, bg=BG_COLOR)
     result_frame.pack(pady=20)
 
+    result_frame_ref = [result_frame]
+
     def browse():
 
         file_path = filedialog.askopenfilename(
@@ -279,15 +288,12 @@ def show_student():
         if file_path:
             selected_file.set(file_path)
 
-            result_frame.destroy()
+            result_frame_ref[0].destroy()
 
             new_frame = tk.Frame(root, bg=BG_COLOR)
             new_frame.pack(pady=20)
 
-            # Update the result frame reference
             result_frame_ref[0] = new_frame
-
-    result_frame_ref = [result_frame]
 
     def verify():
 
@@ -330,8 +336,6 @@ def show_student():
 
                 certificate_text.pack()
 
-                import json
-
                 certificate_text.insert(
                     "1.0",
                     json.dumps(
@@ -368,6 +372,129 @@ def show_student():
                 str(error)
             )
 
+    # ======================================
+    # S5 - INTERACTIVE RSA-PSS TAMPERING
+    # ======================================
+
+    def simulate_tampering():
+
+        package_path = selected_file.get()
+
+        if not package_path:
+            messagebox.showwarning(
+                "Warning",
+                "Please select a certificate package first."
+            )
+            return
+
+        try:
+
+            certificate, signature = decrypt_certificate_for_testing(
+                package_path
+            )
+
+            tamper_window = tk.Toplevel(root)
+            tamper_window.title(
+                "S5 - Certificate Tampering Simulation"
+            )
+            tamper_window.geometry("700x600")
+            tamper_window.configure(bg=BG_COLOR)
+
+            tk.Label(
+                tamper_window,
+                text="Simulate Certificate Tampering",
+                font=("Arial", 17, "bold"),
+                bg=BG_COLOR,
+                fg=PRIMARY_COLOR
+            ).pack(pady=15)
+
+            tk.Label(
+                tamper_window,
+                text="Modify any certificate field below, then verify its signature.",
+                bg=BG_COLOR,
+                font=("Arial", 10)
+            ).pack(pady=5)
+
+            certificate_text = tk.Text(
+                tamper_window,
+                width=75,
+                height=19,
+                font=("Consolas", 10)
+            )
+
+            certificate_text.pack(pady=15)
+
+            certificate_text.insert(
+                "1.0",
+                json.dumps(
+                    certificate,
+                    indent=4,
+                    ensure_ascii=False
+                )
+            )
+
+            def verify_modified_certificate():
+
+                try:
+
+                    modified_certificate = json.loads(
+                        certificate_text.get("1.0", "end-1c")
+                    )
+
+                    is_valid = verify_certificate_signature(
+                        modified_certificate,
+                        signature
+                    )
+
+                    if is_valid:
+
+                        messagebox.showinfo(
+                            "RSA-PSS Verification",
+                            "Signature verification SUCCESSFUL!\n"
+                            "Certificate integrity is preserved."
+                        )
+
+                    else:
+
+                        messagebox.showerror(
+                            "RSA-PSS Verification",
+                            "SIGNATURE VERIFICATION FAILED!\n\n"
+                            "The certificate has been modified.\n"
+                            "Its authenticity and integrity cannot be verified."
+                        )
+
+                except json.JSONDecodeError:
+
+                    messagebox.showerror(
+                        "Invalid JSON",
+                        "Please enter valid JSON certificate data."
+                    )
+
+            ttk.Button(
+                tamper_window,
+                text="Verify Digital Signature",
+                command=verify_modified_certificate,
+                width=30
+            ).pack(pady=15)
+
+        except InvalidTag:
+
+            messagebox.showerror(
+                "Security Error",
+                "AES-GCM authentication failed!"
+            )
+
+        except Exception as error:
+
+            messagebox.showerror(
+                "Error",
+                str(error)
+            )
+
+    # ======================================
+    # DASHBOARD BUTTONS
+    # ======================================
+
     ttk.Button(
         root,
         text="Browse Certificate",
@@ -384,6 +511,13 @@ def show_student():
 
     ttk.Button(
         root,
+        text="Simulate Certificate Tampering",
+        command=simulate_tampering,
+        width=35
+    ).pack(pady=10)
+
+    ttk.Button(
+        root,
         text="Back to Home",
         command=show_home
     ).pack(pady=15)
@@ -392,7 +526,6 @@ def show_student():
 # ==========================================
 # START APPLICATION
 # ==========================================
-
 show_home()
 
 root.mainloop()

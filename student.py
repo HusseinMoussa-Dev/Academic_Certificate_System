@@ -87,6 +87,40 @@ def receive_certificate(package_path):
         return False
 
 
+def decrypt_certificate_for_testing(package_path):
+
+    with open(package_path, "r", encoding="utf-8") as file:
+        encrypted_package = json.load(file)
+
+    # Recover AES key
+    encrypted_aes_key = base64.b64decode(
+        encrypted_package["encrypted_aes_key"]
+    )
+
+    aes_key = decrypt_aes_key(encrypted_aes_key)
+
+    # Prepare encrypted certificate
+    certificate_package = {
+        "nonce": encrypted_package["nonce"],
+        "ciphertext": encrypted_package["ciphertext"]
+    }
+
+    # Decrypt using AES-GCM
+    decrypted_payload = decrypt_certificate(
+        certificate_package,
+        aes_key
+    )
+
+    # Extract certificate and original signature
+    certificate = decrypted_payload["certificate"]
+
+    signature = base64.b64decode(
+        decrypted_payload["signature"]
+    )
+
+    return certificate, signature
+
+
 def process_certificate_package(package_path):
 
     with open(package_path, "r", encoding="utf-8") as file:
